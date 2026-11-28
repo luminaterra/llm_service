@@ -1,0 +1,132 @@
+/* LLM 监控面板样式 */
+:root {
+    --bg: #0a0a0f;
+    --bg-secondary: #1a1a24;
+    --fg: #e0e0e8;
+    --muted: #6b6b80;
+    --accent: #bb86fc;
+    --danger: #ef5350;
+    --warning: #fb8c00;
+    --card: #1e1e2a;
+    --border: #2a2a3a;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: var(--bg);
+    color: var(--fg);
+    margin: 0;
+    min-height: 100vh;
+}
+
+.container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+header {
+    background: var(--bg-secondary);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+    border: 1px solid var(--border);
+}
+
+header h1 {
+    margin: 0;
+    font-size: 1.8rem;
+    background: linear-gradient(135deg, var(--accent), #833471);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.status-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    background: var(--card);
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    margin-left: 20px;
+}
+
+.status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #ef5350;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+
+.nav-tabs {
+    display: flex; gap: 10px; margin-top: 15px;
+    background: var(--card); border-radius: 10px; padding: 8px; border: 1px solid var(--border);
+}
+
+.nav-tab { flex: 1; padding: 10px 15px; border-radius: 8px; color: var(--muted); text-align: center; cursor: pointer; transition: all 0.3s; border: none; background: transparent; }
+
+.nav-tab.active { color: var(--fg); background: var(--accent); }
+
+.panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+
+.panel h2 { margin-top: 0; font-size: 1.2rem; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+
+.metric-row { display: flex; justify-content: space-between; margin: 10px 0; }
+
+.metric { flex: 1; padding: 10px; background: var(--bg-secondary); border-radius: 8px; margin: 0 5px; }
+
+.metric-label { font-size: 0.7rem; color: var(--muted); margin-bottom: 4px; }
+
+.metric-value { font-size: 1.2rem; font-weight: bold; color: var(--fg); }
+
+.metric-value.healthy { color: #4caf50; }
+
+.metric-value.warning { color: var(--warning); }
+
+.metric-value-danger { color: var(--danger); }
+
+.btn { padding: 8px 16px; border-radius: 6px; border: none; cursor: pointer; font-size: 0.8rem; transition: background 0.2s; }
+
+.btn-primary { background: var(--accent); color: #1a1a25; }
+
+.btn-primary:hover { background: #8f61e2; }
+
+.btn-secondary { background: var(--bg-secondary); color: var(--fg); border: 1px solid var(--border); }
+
+.btn-secondary:hover { background: var(--accent); color: #1a1a25; }
+
+.endpoint-btn { width: 100%; padding: 12px; background: var(--accent); color: #1a1a25; border: none; border-radius: 8px; font-size: 0.9rem; margin: 5px 0; cursor: pointer; }
+
+.endpoint-btn:hover { background: #8f61e2; }
+
+.badge { display: inline-block; padding: 2px 8px; background: var(--muted); border-radius: 10px; font-size: 0.65rem; margin-left: 4px; }
+
+@media (max-width: 600px) { .metric-row { flex-direction: column; }.metric { margin: 5px 0; } }
+
+/* 为概览面板添加特定样式 */
+#panel-overview .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
+
+#panel-models .models-list { display: flex; flex-wrap: wrap; gap: 8px; }
+
+#panel-models .model-item { padding: 8px; background: var(--bg-secondary); border-radius: 6px; }
+
+#panel-stats .metric-row { flex-direction: column; gap: 5px; }
+
+#panel-logs { height: 200px; overflow-y: auto; font-family: monospace; font-size: 0.8rem; }
+
+#panel-logs .log-line { padding: 4px 8px; margin: 2px 0; background: var(--bg-secondary); border-radius: 4px; }
+
+#panel-logs .log-line.log-error { color: var(--danger); }
+
+#panel-logs .log-line.log-warning { color: var(--warning); }
+
+#panel-logs .log-line.log-info { color: #42a5f5; }
+
+#panel-controls .controls-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-top: 15px; }
+
+#panel-controls .btn { width: 100%; margin-bottom: 5px; }
+
+#panel-controls .btn-secondary { width: 100%; }
+
+#panel-controls .input-field { width: 100%; padding: 8px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 6px; color: var(--fg); margin-bottom: 10px; }

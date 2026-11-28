@@ -1,0 +1,145 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>LLM 服务监控面板</title>
+<style>
+:root {
+    --bg: #0a0a0f;
+    --bg-secondary: #1a1a24;
+    --fg: #e0e0e8;
+    --muted: #6b6b80;
+    --accent: #bb86fc;
+    --danger: #ef5350;
+    --warning: #fb8c00;
+    --card: #1e1e2a;
+    --border: #2a2a3a;
+}
+* { box-sizing: border-box; }
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: var(--bg);
+    color: var(--fg);
+    margin: 0;
+    min-height: 100vh;
+}
+.container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+header {
+    background: var(--bg-secondary);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+    border: 1px solid var(--border);
+}
+header h1 {
+    margin: 0;
+    font-size: 1.8rem;
+    background: linear-gradient(135deg, var(--accent), #833471);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+.status-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    background: var(--card);
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    margin-left: 20px;
+}
+.status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #ef5350;
+    animation: pulse 2s infinite;
+}
+@keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+.nav-tabs {
+    display: flex; gap: 10px; margin-top: 15px;
+    background: var(--card); border-radius: 10px; padding: 8px; border: 1px solid var(--border);
+}
+.nav-tab { flex: 1; padding: 10px 15px; border-radius: 8px; color: var(--muted); text-align: center; cursor: pointer; transition: all 0.3s; border: none; background: transparent; }
+.nav-tab.active { color: var(--fg); background: var(--accent); }
+.panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+.panel h2 { margin-top: 0; font-size: 1.2rem; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+.metric-row { display: flex; justify-content: space-between; margin: 10px 0; }
+.metric { flex: 1; padding: 10px; background: var(--bg-secondary); border-radius: 8px; margin: 0 5px; }
+.metric-label { font-size: 0.7rem; color: var(--muted); margin-bottom: 4px; }
+.metric-value { font-size: 1.2rem; font-weight: bold; color: var(--fg); }
+.metric-value.healthy { color: #4caf50; }
+.metric-value.warning { color: var(--warning); }
+.metric-value-danger { color: var(--danger); }
+.btn { padding: 8px 16px; border-radius: 6px; border: none; cursor: pointer; font-size: 0.8rem; transition: background 0.2s; }
+.btn-primary { background: var(--accent); color: #1a1a25; }
+.btn-primary:hover { background: #8f61e2; }
+.btn-secondary { background: var(--bg-secondary); color: var(--fg); border: 1px solid var(--border); }
+.btn-secondary:hover { background: var(--accent); color: #1a1a25; }
+.endpoint-btn { width: 100%; padding: 12px; background: var(--accent); color: #1a1a25; border: none; border-radius: 8px; font-size: 0.9rem; margin: 5px 0; cursor: pointer; }
+.endpoint-btn:hover { background: #8f61e2; }
+.badge { display: inline-block; padding: 2px 8px; background: var(--muted); border-radius: 10px; font-size: 0.65rem; margin-left: 4px; }
+@media (max-width: 600px) { .metric-row { flex-direction: column; }.metric { margin: 5px 0; } }
+#panel-overview .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
+#panel-models .models-list { display: flex; flex-wrap: wrap; gap: 8px; }
+#panel-models .model-item { padding: 8px; background: var(--bg-secondary); border-radius: 6px; }
+#panel-stats .metric-row { flex-direction: column; gap: 5px; }
+#panel-logs { height: 200px; overflow-y: auto; font-family: monospace; font-size: 0.8rem; }
+#panel-logs .log-line { padding: 4px 8px; margin: 2px 0; background: var(--bg-secondary); border-radius: 4px; }
+#panel-logs .log-line.log-error { color: var(--danger); }
+#panel-logs .log-line.log-warning { color: var(--warning); }
+#panel-logs .log-line.log-info { color: #42a5f5; }
+#panel-controls .controls-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-top: 15px; }
+#panel-controls .btn { width: 100%; margin-bottom: 5px; }
+#panel-controls .btn-secondary { width: 100%; }
+#panel-controls .input-field { width: 100%; padding: 8px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 6px; color: var(--fg); margin-bottom: 10px; }
+</style>
+</head><body><div class="container"><header><h1>LLM 服务监控面板</h1>
+<div class="status-indicator"><div class="status-dot" id="ollama-dot" style="background:#ef5350"></div><span id="ollama-status">Ollama 未连接</span></div></header>
+<div class="nav-tabs">
+<button class="nav-tab active" onclick="showPanel('overview')">概览</button>
+<button class="nav-tab" onclick="showPanel('models')">模型</button>
+<button class="nav-tab" onclick="showPanel('stats')">统计</button>
+<button class="nav-tab" onclick="showPanel('logs')">日志</button>
+<button class="nav-tab" onclick="showPanel('controls')">控制</button>
+</div>
+<div id="panel-overview" class="panel" style="display:block"><h2>服务状态概览</h2>
+<div class="grid"><div class="metric"><div class="metric-label">API 服务</div><div class="metric-value" id="api-status">已停止</div></div>
+<div class="metric"><div class="metric-label">总请求数</div><div class="metric-value" id="total-requests">0</div></div></div>
+<div class="grid"><div class="metric"><div class="metric-label">成功率</div><div class="metric-value" id="success-rate">0%</div></div>
+<div class="metric"><div class="metric-label">运行时长</div><div class="metric-value" id="stats-uptime">N/A</div></div></div></div>
+<div id="panel-models" class="panel" style="display:none"><h2>已安装模型</h2><div id="models-list" class="models-list">0 个模型</div></div>
+<div id="panel-stats" class="panel" style="display:none"><h2>使用统计</h2>
+<div class="metric-row"><div class="metric"><div class="metric-label">总请求数</div><div class="metric-value" id="stats-total">0</div></div>
+<div class="metric"><div class="metric-label">成功请求</div><div class="metric-value" id="stats-success">0</div></div>
+<div class="metric"><div class="metric-label">失败请求</div><div class="metric-value" id="stats-failed">0</div></div></div>
+<div class="grid"><div class="metric"><div class="metric-label">运行时长</div><div class="metric-value" id="stats-uptime">N/A</div></div></div></div>
+<div id="panel-logs" class="panel" style="display:none"><h2>系统日志</h2><div style="height: 200px; overflow-y: auto;"></div></div></div>
+<div id="panel-users" class="panel" style="display:none"><h2>用户管理</h2>
+<div class="grid"><div class="metric"><div class="metric-label">总用户数</div><div class="metric-value" id="user-total">0</div></div></div>
+<table style="width:100%; border-collapse: collapse; margin-top: 10px;">
+  <thead>
+    <tr style="color: #fff;">
+      <th style="padding: 8px; text-align: left;">用户名</th>
+      <th style="padding: 8px; text-align: left;">状态</th>
+      <th style="padding: 8px; text-align: left;">模型数</th>
+      <th style="padding: 8px; text-align: left;">操作</th>
+    </tr>
+  </thead>
+  <tbody id="user-table-body">
+    <!-- 动态生成的用户行 -->
+  </tbody>
+</table>
+</div>
+<div id="panel-stats-detail" class="panel" style="display:none"><h2>统计详情</h2>
+<p>选择上方的 '统计' 标签查看详细统计信息</p></div>
+<div id="panel-logs" class="panel" style="display:none"><h2>系统日志</h2><div style="height: 200px; overflow-y: auto;"></div></div>
+<div id="panel-controls" class="panel"><h2>服务控制</h2>
+<button class="btn btn-primary" onclick="toggleApiServer('start')" id="btn-api-start">启动 API 服务</button>
+<button class="btn btn-secondary" onclick="toggleApiServer('stop')" id="btn-api-stop">停止 API 服务</button>
+<button class="btn btn-primary" onclick="startMonitor()" id="btn-monitor-start">启动监控面板</button>
+<button class="btn btn-secondary" onclick="stopMonitor()" id="btn-monitor-stop">停止监控面板</button>
+<input type="text" id="token-input" value="internal_llm_service_2024" style="width:100%;padding:8px;background:#11111f;border:1px solid #2a2a3a;border-radius:6px;color:#e0e0e8;margin-bottom:10px">
+<button class="btn btn-secondary" onclick="testAuth()">测试令牌</button>
+<div id="auth-result" style="display:none;margin-top:10px;padding:8px;background:#11111f;border-radius:6px;"><span id="auth-status"></span></div></div></div>
+<script>window.currentPanel='overview';function showPanel(n){document.querySelectorAll('.panel').forEach(p=>p.style.display='none');document.getElementById('panel-'+n).style.display='block';document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));event.target.classList.add('active');window.currentPanel=n;try{if(n==='overview')refreshOverview();if(n==='models')refreshModels();if(n==='stats')refreshStats();if(n==='logs')refreshLogs();if(n==='users')refreshUsers()}catch(e){console.error("Panel refresh error:",e)}}function el(id){return document.getElementById(id)}function toggleApiServer(mode){const btn=document.getElementById('btn-api-'+mode);const status=document.getElementById('api-status');if(mode==='start'){btn.textContent='启动中...';btn.disabled=true;}else{btn.textContent='停止中...';btn.disabled=true;}fetch('/api/'+mode,{method:'POST'}).then(()=>{btn.textContent=mode==='start'?'启动 API 服务':'已停止';btn.disabled=false;status.textContent=mode==='start'?'运行':'已停止';})['catch'](()=>{btn.textContent=mode==='start'?'启动 API 服务':'已停止';btn.disabled=false;status.textContent=mode==='start'?'运行':'已停止';})}function startMonitor(){const btn=document.getElementById('btn-monitor-start');btn.textContent='启动中...';btn.disabled=true;fetch('/api/start-monitor',{method:'POST'}).then(()=>{btn.textContent='监控面板已启动';btn.disabled=false;})['catch'](()=>{btn.textContent='启动监控面板';btn.disabled=false;})}function stopMonitor(){const btn=document.getElementById('btn-monitor-stop');btn.textContent='停止中...';btn.disabled=true;fetch('/api/stop-monitor',{method:'POST'}).then(()=>{btn.textContent='监控面板已停止';btn.disabled=false;})['catch'](()=>{btn.textContent='停止监控面板';btn.disabled=false;})}function testAuth(){const token=document.getElementById('token-input').value;fetch('/api/test-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:token})}).then(r=>r.json()).then(d=>{const s=document.getElementById('auth-status');const m=document.getElementById('auth-result');s.textContent=d.valid?'验证通过':'验证失败';m.style.display='block';s.style.color=d.valid?'#4caf50':'#ef5350';})['catch'](()=>{const s=document.getElementById('auth-status');s.textContent='请求失败';s.style.color='#ef5350';})}// API fetch with error handling
+async function api(path, init={}){const resp=await fetch(`/api${path}`,init);if(!resp.ok){const txt=await resp.text();throw new Error(`API ${resp.status}: ${txt}`)}return await resp.json()}async function refreshOverview(){const d=await api("/stats");const s=d.total||0,c=d.success||0,f=d.failed||0;el('total-requests').textContent=s;el('success-rate').textContent=Math.round(s>0?c/s*100:0)+'%';el('stats-uptime').textContent=d.uptime||'N/A';const dot=el('ollama-dot');const status=el('ollama-status');const online=d.ollama==='online';dot.style.background=online?'#4caf50':'#ef5350';dot.style.animation='pulse 2s infinite';status.textContent=online?'Ollama 在线':'Ollama 未连接'}async function refreshModels(){const d=await api("/models");const list=el('models-list');if(!list){console.error('models-list element not found');return}list.innerHTML='';if(!d.models||d.models.length===0){list.textContent='0 个模型';return}d.models.forEach(m=>{const item=document.createElement('div');item.className='model-item';item.textContent=m;list.appendChild(item)})}async function refreshStats(){const d=await api("/stats");el('stats-total').textContent=d.total||0;el('stats-success').textContent=d.success||0;el('stats-failed').textContent=d.failed||0;el('stats-uptime').textContent=d.uptime||'N/A'}async function refreshLogs(){const d=await api("/logs");const container=el('panel-logs').querySelector('div');if(!container){console.error('panel-logs container not found');return}container.innerHTML='';if(!d.logs||d.logs.length===0){container.textContent='无日志';return}d.logs.forEach(line=>{const el=document.createElement('div');el.className='log-line';el.textContent=line;if(line.includes('error')||line.includes('ERROR'))el.classList.add('log-error');else if(line.includes('warning')||line.includes('WARNING'))el.classList.add('log-warning');else el.classList.add('log-info');container.appendChild(el)})}async function refreshUsers(){const d=await api("/api/auth/users");const tbody=document.getElementById('user-table-body');if(!tbody){console.error('user-table-body element not found');return}tbody.innerHTML='';if(!d.users||d.users.length===0){const row = document.createElement('tr');row.innerHTML='<td colspan="4" style="padding: 8px; text-align: center;">无用户</td>';tbody.appendChild(row);return}d.users.forEach(user=>{const enabled = user.enabled ? '启用' : '禁用';const row = document.createElement('tr');row.innerHTML=`<td style="padding: 8px;">${user.username}</td><td style="padding: 8px; color: ${user.enabled ? '#4caf50' : '#ef5350'}">${enabled}</td><td style="padding: 8px;">${user.request_count || 0}</td><td style="padding: 8px;"><button class="btn btn-secondary btn-sm" onclick="toggleUser('${user.username}')">${user.enabled ? '禁用' : '启用'}</button><button class="btn btn-danger btn-sm" onclick="deleteUser('${user.username}')">删除</button></td>`;tbody.appendChild(row)});document.getElementById('user-total').textContent = d.users.length || 0}// 初始化时加载用户列表
+document.addEventListener('DOMContentLoaded', refreshUsers)// 控制函数
+function toggleApiServer(mode){const btn=document.getElementById('btn-api-'+mode);const status=document.getElementById('api-status');if(mode==='start'){btn.textContent='启动中...';btn.disabled=true;}else{btn.textContent='停止中...';btn.disabled=true;}fetch('/api/'+mode,{method:'POST'}).then(()=>{btn.textContent=mode==='start'?'启动 API 服务':'已停止';btn.disabled=false;status.textContent=mode==='start'?'运行':'已停止';})['catch'](()=>{btn.textContent=mode==='start'?'启动 API 服务':'已停止';btn.disabled=false;status.textContent=mode==='start'?'运行':'已停止';})}function startMonitor(){const btn=document.getElementById('btn-monitor-start');btn.textContent='启动中...';btn.disabled=true;fetch('/api/start-monitor',{method:'POST'}).then(()=>{btn.textContent='监控面板已启动';btn.disabled=false;})['catch'](()=>{btn.textContent='启动监控面板';btn.disabled=false;})}function stopMonitor(){const btn=document.getElementById('btn-monitor-stop');btn.textContent='停止中...';btn.disabled=true;fetch('/api/stop-monitor',{method:'POST'}).then(()=>{btn.textContent='监控面板已停止';btn.disabled=false;})['catch'](()=>{btn.textContent='停止监控面板';btn.disabled=false;})}function testAuth(){const token=document.getElementById('token-input').value;fetch('/api/test-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:token})}).then(r=>r.json()).then(d=>{const s=document.getElementById('auth-status');const m=document.getElementById('auth-result');s.textContent=d.valid?'验证通过':'验证失败';m.style.display='block';s.style.color=d.valid?'#4caf50':'#ef5350';})['catch'](()=>{const s=document.getElementById('auth-status');s.textContent='请求失败';s.style.color='#ef5350';})}//  user management functions
+function toggleUser(username){if(confirm('确定要切换用户 '+ username + ' 的状态吗？')){fetch('/api/auth/'+username+'/toggle',{method:'POST'}).then(()=>{refreshUsers()})['catch'](()=>{alert('请求失败')})}}function deleteUser(username){if(confirm('确定要删除用户 '+ username + ' 吗？')){fetch('/api/auth/'+username,{method:'DELETE'}).then(()=>{refreshUsers()})['catch'](()=>{alert('请求失败')})}}// API fetch with error handling
+async function api(path, init={}){const resp=await fetch(`/api${path}`,init);if(!resp.ok){const txt=await resp.text();throw new Error(`API ${resp.status}: ${txt}`)}return await resp.json()}async function refreshOverview(){const d=await api("/stats");const s=d.total||0,c=d.success||0,f=d.failed||0;el('total-requests').textContent=s;el('success-rate').textContent=Math.round(s>0?c/s*100:0)+'%';el('stats-uptime').textContent=d.uptime||'N/A';const dot=el('ollama-dot');const status=el('ollama-status');const online=d.ollama==='online';dot.style.background=online?'#4caf50':'#ef5350';dot.style.animation='pulse 2s infinite';status.textContent=online?'Ollama 在线':'Ollama 未连接'}async function refreshModels(){const d=await api("/models");const list=el('models-list');if(!list){console.error('models-list element not found');return}list.innerHTML='';if(!d.models||d.models.length===0){list.textContent='0 个模型';return}d.models.forEach(m=>{const item=document.createElement('div');item.className='model-item';item.textContent=m;list.appendChild(item)})}async function refreshStats(){const d=await api("/stats");el('stats-total').textContent=d.total||0;el('stats-success').textContent=d.success||0;el('stats-failed').textContent=d.failed||0;el('stats-uptime').textContent=d.uptime||'N/A'}async function refreshLogs(){const d=await api("/logs");const container=el('panel-logs').querySelector('div');if(!container){console.error('panel-logs container not found');return}container.innerHTML='';if(!d.logs||d.logs.length===0){container.textContent='无日志';return}d.logs.forEach(line=>{const el=document.createElement('div');el.className='log-line';el.textContent=line;if(line.includes('error')||line.includes('ERROR'))el.classList.add('log-error');else if(line.includes('warning')||line.includes('WARNING'))el.classList.add('log-warning');else el.classList.add('log-info');container.appendChild(el)})}</script></body></html>
